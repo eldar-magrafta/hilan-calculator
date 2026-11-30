@@ -46,6 +46,9 @@ const DOM = {
   requiredHoursCard: document.getElementById('required-hours-card'),
   remainingHoursCard: document.getElementById('remaining-hours-card'),
   dailyRequiredHoursCard: document.getElementById('daily-required-hours-card'),
+  paceCard: document.getElementById('pace-card'),
+  paceTitle: document.getElementById('pace-title'),
+  paceValue: document.getElementById('pace-value'),
   completionCard: document.getElementById('completion-percentage')?.parentElement
 };
 
@@ -211,6 +214,18 @@ function isActiveMonthInPast() {
     active.year < currentYear ||
     (active.year === currentYear && active.month < currentMonth)
   );
+}
+
+/**
+ * Determines whether the currently active month is the current calendar month.
+ * @returns {boolean} True if the active month is this month
+ */
+function isActiveMonthCurrent() {
+  const active = state.months[state.activeMonthIndex];
+  if (!active) return false;
+
+  const now = new Date();
+  return active.year === now.getFullYear() && active.month === now.getMonth() + 1;
 }
 
 /**
@@ -597,6 +612,7 @@ function recalculateRequiredHours() {
   const minutesPerThursday = 8.5 * 60;
   let regularWorkdaysCount = 0;
   let remainingWorkdaysCount = 0;
+  let requiredUntilTodayMinutes = 0; // required hours from the 1st up to and including today
   const currentDate = new Date();
   currentDate.setHours(0, 0, 0, 0);
   
@@ -618,10 +634,11 @@ function recalculateRequiredHours() {
         remainingWorkdaysCount++;
       }
       
-      if (dayOfWeek === 4) { // Thursday
-        totalRequiredMinutes += minutesPerThursday;
-      } else {
-        totalRequiredMinutes += minutesPerWorkday;
+      const dayMinutes = dayOfWeek === 4 ? minutesPerThursday : minutesPerWorkday; // Thursday is shorter
+      totalRequiredMinutes += dayMinutes;
+
+      if (entryDate <= currentDate) {
+        requiredUntilTodayMinutes += dayMinutes;
       }
     }
   });
@@ -678,6 +695,27 @@ function recalculateRequiredHours() {
   DOM.dailyRequiredHoursElement.textContent = `${dailyRequiredHours}:${formattedDailyMinutes}`;
 
   updateCompletionPercentage(formattedPercentage, completionPercentage);
+  updatePaceCard(totalCompletedMinutes - requiredUntilTodayMinutes);
+}
+
+/**
+ * Shows how far ahead/behind the user is relative to today (current month only).
+ * @param {number} paceMinutes - Done minus required-until-today (negative = behind)
+ */
+function updatePaceCard(paceMinutes) {
+  if (!DOM.paceCard) return;
+
+  const show = isActiveMonthCurrent();
+  DOM.paceCard.classList.toggle('hidden', !show);
+  if (!show) return;
+
+  DOM.paceValue.textContent = formatBalance(paceMinutes, true);
+
+  updateElementClass(
+    DOM.paceCard,
+    [STATUS_CLASSES.COMPLETED, STATUS_CLASSES.NEARLY_COMPLETED, STATUS_CLASSES.PENDING]
+  );
+  DOM.paceCard.classList.add(paceMinutes < 0 ? STATUS_CLASSES.PENDING : STATUS_CLASSES.COMPLETED);
 }
 
 /**
