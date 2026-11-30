@@ -680,12 +680,9 @@ function recalculateRequiredHours() {
     DOM.remainingHoursElement.textContent = formatBalance(balanceMinutes, true);
     updateBalanceCard(balanceMinutes);
   } else if (balanceMinutes > 0) {
-    // Current month, requirement already surpassed: show the extra hours instead of a stuck 0
-    if (DOM.remainingHoursTitle) {
-      DOM.remainingHoursTitle.textContent = 'שעות אקסטרה שעשיתי';
-    }
-    DOM.remainingHoursElement.textContent = formatBalance(balanceMinutes);
-    updateBalanceCard(balanceMinutes);
+    // Current month, requirement already surpassed: nothing left to do, so hide the card
+    // (the "balance since start of month" card already shows the surplus)
+    if (DOM.remainingHoursCard) DOM.remainingHoursCard.classList.add('hidden');
   } else {
     DOM.remainingHoursElement.textContent = `${remainingHours} שעות ${remainingMinutes > 0 ? `${remainingMinutes} דקות` : ''}`;
     updateRemainingHoursCard(remainingRequiredMinutes);
@@ -725,6 +722,10 @@ function updatePaceCard(paceMinutes) {
  * @param {boolean} isPastMonth - Whether the active month is in the past
  */
 function applyPastMonthAdjustments(isPastMonth) {
+  // Reset: the remaining-hours card may have been hidden on a previous render
+  if (DOM.remainingHoursCard) {
+    DOM.remainingHoursCard.classList.remove('hidden');
+  }
   if (DOM.dailyRequiredHoursCard) {
     DOM.dailyRequiredHoursCard.classList.toggle('hidden', isPastMonth);
   }
