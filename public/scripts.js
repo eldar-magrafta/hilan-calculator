@@ -214,16 +214,25 @@ function isActiveMonthInPast() {
 }
 
 /**
- * Formats an end-of-month balance with a leading +/- sign.
+ * Formats a balance with a leading +/- sign, or with the words פלוס/מינוס.
  * @param {number} balanceMinutes - Signed balance in minutes (positive = surplus)
- * @returns {string} Formatted Hebrew balance, e.g. "+ 3 שעות ו-15 דקות"
+ * @param {boolean} [useWords=false] - Write "פלוס"/"מינוס" instead of "+"/"-"
+ * @returns {string} Formatted Hebrew balance, e.g. "+ 3 שעות ו-15 דקות" or "פלוס 3 שעות ו-15 דקות"
  */
-function formatBalance(balanceMinutes) {
-  const sign = balanceMinutes >= 0 ? '+' : '-';
+function formatBalance(balanceMinutes, useWords = false) {
   const absMinutes = Math.abs(balanceMinutes);
   const hours = Math.floor(absMinutes / 60);
   const minutes = absMinutes % 60;
-  return `${sign} ${formatHoursMinutes(hours, minutes)}`;
+  const formatted = formatHoursMinutes(hours, minutes);
+
+  if (useWords) {
+    // Exactly on target: no "plus" or "minus" word needed
+    if (balanceMinutes === 0) return formatted;
+    return `${balanceMinutes > 0 ? 'פלוס' : 'מינוס'} ${formatted}`;
+  }
+
+  const sign = balanceMinutes >= 0 ? '+' : '-';
+  return `${sign} ${formatted}`;
 }
 
 /**
@@ -647,9 +656,17 @@ function recalculateRequiredHours() {
   const isPastMonth = isActiveMonthInPast();
   applyPastMonthAdjustments(isPastMonth);
 
+  const balanceMinutes = totalCompletedMinutes - totalRequiredMinutes;
+
   if (isPastMonth) {
-    // For a completed month, show the end-of-month balance (+ surplus / - deficit)
-    const balanceMinutes = totalCompletedMinutes - totalRequiredMinutes;
+    // For a completed month, show the end-of-month balance in words (פלוס surplus / מינוס deficit)
+    DOM.remainingHoursElement.textContent = formatBalance(balanceMinutes, true);
+    updateBalanceCard(balanceMinutes);
+  } else if (balanceMinutes > 0) {
+    // Current month, requirement already surpassed: show the extra hours instead of a stuck 0
+    if (DOM.remainingHoursTitle) {
+      DOM.remainingHoursTitle.textContent = 'שעות אקסטרה שעשיתי';
+    }
     DOM.remainingHoursElement.textContent = formatBalance(balanceMinutes);
     updateBalanceCard(balanceMinutes);
   } else {
