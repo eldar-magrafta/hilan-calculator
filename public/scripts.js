@@ -612,7 +612,7 @@ function recalculateRequiredHours() {
   const minutesPerThursday = 8.5 * 60;
   let regularWorkdaysCount = 0;
   let remainingWorkdaysCount = 0;
-  let requiredUntilTodayMinutes = 0; // required hours from the 1st up to and including today
+  let requiredUntilTodayMinutes = 0; // required hours from the 1st up to and including yesterday (today is still in progress)
   const currentDate = new Date();
   currentDate.setHours(0, 0, 0, 0);
   
@@ -637,7 +637,7 @@ function recalculateRequiredHours() {
       const dayMinutes = dayOfWeek === 4 ? minutesPerThursday : minutesPerWorkday; // Thursday is shorter
       totalRequiredMinutes += dayMinutes;
 
-      if (entryDate <= currentDate) {
+      if (entryDate < currentDate) {
         requiredUntilTodayMinutes += dayMinutes;
       }
     }
